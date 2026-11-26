@@ -1,0 +1,13 @@
+#Fichiers de données lourds (csv et json Lines)
+*.csv
+*.jsonl
+*.json
+
+#Environnement virtuel Python et fichiers de configuration Pycharm
+.venv/
+venv/
+.idea/
+__pycache__/
+
+#Fichiers de secrets (pour vos futurs identifiants MongoDB Atlas)
+.env/
