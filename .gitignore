@@ -1,13 +1,62 @@
-#Fichiers de données lourds (csv et json Lines)
+
+# ==============================
+# DONNEES DU PROJET
+# ==============================
+
+# Dossiers de données
+1_data/
+
+# Fichiers volumineux
 *.csv
-*.jsonl
+*.xlsx
+*.xls
 *.json
+*.jsonl
+*.parquet
 
-#Environnement virtuel Python et fichiers de configuration Pycharm
-.venv/
-venv/
-.idea/
+# ==============================
+# PYTHON
+# ==============================
+
 __pycache__/
-
-#Fichiers de secrets (pour vos futurs identifiants MongoDB Atlas)
+*.py[cod]
+*.pyo
+.venv/
 .env/
+venv/
+env/
+
+# ==============================
+# JUPYTER
+# ==============================
+
+.ipynb_checkpoints/
+
+# ==============================
+# PYCHARM
+# ==============================
+
+.idea/
+
+# ==============================
+# SYSTEME
+# ==============================
+
+.DS_Store
+Thumbs.db
+
+# ==============================
+# VARIABLES ET SECRETS
+# ==============================
+
+.env
+.env.*
+!.env.example
+
+# ==============================
+# LOGS ET FICHIERS TEMPORAIRES
+# ==============================
+
+*.log
+tmp/
+temp/
