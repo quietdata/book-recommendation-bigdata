@@ -1,6 +1,6 @@
 # Référentiel DataPrep — Book-Crossing
 
-Version 1.0 — décisions validées le 1er décembre 2026.
+Version 1.1 — actualisation du 2 décembre 2026 ; règles initiales validées le 1er décembre 2026.
 
 Ce document formalise les règles convenues avant développement. Il ne constitue pas un rapport d'exécution. Les seuils sont des conventions de projet révisables et les noms de fichiers de sortie restent provisoires.
 
@@ -33,8 +33,11 @@ Ce document formalise les règles convenues avant développement. Il ne constitu
 | RG23 | Vérifier les fichiers sources par empreinte SHA-256. |
 | RG24 | Vérifier la reproductibilité à données, règles et environnement identiques. |
 | RG25 | Interdire l'importation tant que les contrôles bloquants échouent. |
+| RG26 | Lire les quatre sources en UTF-8 strict, encodage de référence validé après diagnostic ; ne pas réencoder les fichiers bruts. |
 
 ## 2. Ordre logique des traitements
+
+Préalable : diagnostic d’encodage et empreintes SHA-256 (`00_encoding_check.py` V1, validé). Les quatre sources sont décodables en UTF-8 strict. Les motifs suspects passent de 167 349 à 14 053 ; ils ne constituent pas des erreurs avérées. Maintenir RG06 pour les corruptions résiduelles.
 
 0. Réparation structurelle : séparateurs, guillemets, nombre de champs, décalages. Examiner notamment les trois lignes signalées dans Books. Reconstruire uniquement si fiable ; sinon isoler. Les lignes réparées suivent ensuite toutes les règles ordinaires.
 1. Normalisation des identifiants.
@@ -44,7 +47,22 @@ Ce document formalise les règles convenues avant développement. Il ne constitu
 5. Intégrité référentielle.
 6. Contrôles qualité finaux.
 
-Les rapprochements définitifs utilisent les référentiels consolidés. Le script préalable envisagé est `00_structural_repair.py`. La numérotation est logique, pas encore une architecture Python définitive.
+Les rapprochements définitifs utilisent les référentiels consolidés. La numérotation logique ci-dessus est distincte de celle des scripts. Architecture validée :
+
+| Script dans `2_src/2_dataprep/` | Fonction |
+|---|---|
+| 00_encoding_check.py | Diagnostic préalable (V1 validée) |
+| 01_structural_repair.py | Réparation structurelle |
+| 02_normalization.py | Normalisation commune |
+| 03_clean_books.py | Nettoyage Books |
+| 04_clean_users.py | Nettoyage Users |
+| 05_clean_ratings.py | Nettoyage Ratings |
+| 06_clean_themes.py | Nettoyage Themes |
+| 07_referential_integrity.py | Intégrité référentielle |
+| 08_quality_checks.py | Contrôles qualité |
+| run_dataprep.py | Orchestration |
+
+Les référentiels Books et Users sont consolidés avant la finalisation des interactions et enrichissements. Les sources restent dans `1_data/raw/`, les résultats intermédiaires dans `1_data/intermediate/`, les sorties validées dans `1_data/processed/` et les rejets dans `1_data/rejected/`. Les rapports sont conservés dans `4_reports/dataprep/`. La configuration commune centralise les chemins et l’encodage.
 
 ## 3. Books.csv
 
@@ -164,7 +182,7 @@ Les valeurs manquantes autorisées ne sont pas des anomalies CQ13/CQ14. Aucun im
 | CQ25 | Taux de conservation des données. |
 | CQ26 | Conflits non résolus. |
 
-Comparer avec l'audit initial. Une hausse des valeurs manquantes peut améliorer la validité (exemple : âge aberrant remplacé par null), sans garantir l'exactitude. Ne pas rechercher artificiellement 100 % de complétude.
+Comparer avec l’audit UTF-8 de référence `20261202_210702_178594`. Une hausse des valeurs manquantes peut améliorer la validité (exemple : âge aberrant remplacé par null), sans garantir l'exactitude. Ne pas rechercher artificiellement 100 % de complétude.
 
 Chaque ligne source doit recevoir un statut final exclusif : conservée (corrigée ou non), consolidée ou isolée. Tracer son devenir ; ne pas compter les corrections comme suppressions ni additionner les sorties dérivées au bilan des lignes sources.
 
@@ -172,6 +190,8 @@ Chaque ligne source doit recevoir un statut final exclusif : conservée (corrig�
 
 Dossiers d'exécution horodatés, sur le modèle de l'audit :
 
+- encoding_check.csv
+- encoding_check.txt
 - structural_repairs.csv
 - isbn_mapping.csv
 - text_repairs.csv
@@ -185,8 +205,10 @@ Dossiers d'exécution horodatés, sur le modèle de l'audit :
 
 ## 10. Suite du projet et limites
 
-Le référentiel est validé mais non exécuté. Les trois lignes décalées, les collisions et la provenance des thèmes restent à examiner. Les statistiques de référence seront reprises de l'audit lors de l'implémentation et non supposées être les résultats du DataPrep.
+Le référentiel est validé ; seul le diagnostic d’encodage est exécuté et validé à ce stade. Le nettoyage reste à réaliser. Les trois lignes décalées, les collisions et la provenance des thèmes restent à examiner. Les statistiques de référence seront reprises de l'audit lors de l'implémentation et non supposées être les résultats du DataPrep.
 
 Prévoir une revue pédagogique : définition, exemple réel vérifié, problème, alternatives, justification, code, conséquences et limites, questions du jury. Le futur METHODOLOGY_GUIDE.md expliquera notamment les compromis entre complétude, validité et exactitude, les biais, les valeurs manquantes et la reproductibilité.
 
-Prochaines étapes : revue pédagogique de l'audit, sauvegarde GitHub, conception de l'architecture DataPrep puis développement et validation progressive. Trello et Gantt restent reportés.
+Prochaines étapes : sauvegarder la configuration UTF-8, le script de diagnostic et les documents actualisés sur GitHub, puis développer et valider `01_structural_repair.py` et les scripts suivants. La revue pédagogique, Trello et Gantt restent reportés.
+
+Traçabilité : diagnostic `20261202_205746_386544.zip` ; audit Latin-1 `20261202_200457_101116.zip` ; audit UTF-8 de référence `20261202_210702_178594.zip`. Les cinq rapports CSV d’analyse inchangés et les deux rapports modifiés sont détaillés dans `AUDIT_SUMMARY.md`.

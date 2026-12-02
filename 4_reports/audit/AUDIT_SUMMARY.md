@@ -1,8 +1,8 @@
 # Rapport de synthèse — Audit des données
 
 **Projet :** Book Recommendation — Big Data  
-**Date :** 1er décembre 2026  
-**Statut :** audit technique terminé ; règles DataPrep à valider.
+**Date :** 2 décembre 2026  
+**Statut :** audit technique terminé ; règles DataPrep validées ; diagnostic d’encodage validé.
 
 ## 1. Objectifs et méthode
 
@@ -12,7 +12,7 @@ Sept scripts Python réalisent l'inventaire, l'analyse des valeurs manquantes, d
 
 ## 2. Validation technique et inventaire
 
-L'exécution de référence `20261201_194852_935811` contient 16 fichiers non vides : sept TXT, sept CSV d'analyse, `execution_status.csv` et `execution_summary.md`. Les sept scripts sont déclarés OK (code retour nul et CSV unique non vide). Ce statut ne garantit pas la validité métier de chaque calcul.
+L'exécution de référence UTF-8 `20261202_210702_178594` contient 16 fichiers non vides : sept TXT, sept CSV d'analyse, `execution_status.csv` et `execution_summary.md`. Les sept scripts sont déclarés OK (code retour nul et CSV unique non vide). Ce statut ne garantit pas la validité métier de chaque calcul.
 
 | Source | Lignes | Colonnes | Taille (Mo, base 1024) |
 |---|---:|---:|---:|
@@ -21,6 +21,8 @@ L'exécution de référence `20261201_194852_935811` contient 16 fichiers non vi
 | Ratings.csv | 1 149 780 | 3 | 21,59 |
 | BookCrossingThemes.csv | 70 622 | 15 | 72,10 |
 | Total | 1 770 620 | — | 174,10 |
+
+Les quatre CSV sont désormais rangés dans `1_data/raw/`. La configuration commune utilise `ENCODING = "utf-8"`.
 
 ## 3. Qualité des données
 
@@ -45,6 +47,44 @@ L'exécution de référence `20261201_194852_935811` contient 16 fichiers non vi
 | Âges supérieurs à 100 | 366 |
 
 L'âge maximal est de 244 ans. Les seuils de dates et d'âges sont des alertes exploratoires, non des règles automatiques de suppression. Les anomalies de texte et d'encodage nécessitent une investigation spécifique ; lire en UTF-8 ne répare pas les textes déjà corrompus.
+
+### Diagnostic d’encodage et comparaison des audits du 2 décembre
+
+Le script `00_encoding_check.py` V1, validé le 2 décembre, a testé les quatre fichiers en UTF-8 strict, Latin-1 et Windows-1252 et enregistré leurs empreintes SHA-256. Les quatre fichiers sont décodables en UTF-8 strict ; Windows-1252 échoue pour Themes. Latin-1 accepte tous les octets et son succès ne prouve pas sa pertinence.
+
+| Source | Motifs suspects Latin-1 | Motifs suspects UTF-8 | Contrôles Latin-1 | Contrôles UTF-8 |
+|---|---:|---:|---:|---:|
+| Books | 34 721 | 12 949 | 21 772 | 0 |
+| Users | 11 548 | 11 | 75 | 0 |
+| Ratings | 21 | 0 | 7 | 0 |
+| Themes | 121 059 | 1 093 | 214 686 | 28 |
+| Total | 167 349 | 14 053 | 236 540 | 28 |
+
+La diminution des motifs suspects est de 91,6 %. Ces motifs sont des indices heuristiques, non des erreurs avérées ni des nombres de lignes. La réparation textuelle avec ftfy reste nécessaire à examiner ; les sources brutes ne sont pas réécrites.
+
+La comparaison des sept CSV d’analyse de `20261202_200457_101116` (Latin-1) et `20261202_210702_178594` (UTF-8) montre cinq rapports identiques octet par octet (inventaire, valeurs manquantes, doublons, relations, faisabilité) et deux modifiés (validité, analyse descriptive).
+
+| Longueur ISBN dans Ratings | Latin-1 | UTF-8 |
+|---|---:|---:|
+| 9 | 5 139 | 5 140 |
+| 10 | 1 139 370 | 1 139 377 |
+| 11 | 2 139 | 2 136 |
+| 12 | 704 | 700 |
+| 13 | 1 738 | 1 740 |
+| 14 | 12 | 10 |
+| 17 | 1 | 0 |
+
+| Métrique des descriptions | Latin-1 | UTF-8 |
+|---|---:|---:|
+| Moyenne caractères bruts | 550,77 | 547,52 |
+| Moyenne caractères nettoyés | 357,46 | 357,42 |
+| Moyenne mots bruts | 91,28 | 91,27 |
+| Concordances num_words / raw_words | 70 574 | 70 622 |
+| Concordances num_chars / raw_chars | 51 850 | 69 886 |
+| Occurrences brutes de no | 6 578 | 6 607 |
+| Occurrences brutes de nor | 532 | 538 |
+
+Sur 70 622 lignes, la concordance du nombre de caractères passe de 73,42 % à 98,96 % (18 036 concordances supplémentaires) ; celle du nombre de mots atteint 100 %. Les écarts résiduels restent à examiner. Les conclusions de faisabilité sont inchangées.
 
 ## 4. Relations et rapprochement des ISBN
 
@@ -108,10 +148,12 @@ Les rapports de faisabilité des trois exécutions confirment la stabilité des 
 - Harmoniser les formats décimaux et préciser les périmètres des indicateurs de relations ; ne pas confondre les statistiques du sous-ensemble enrichi et celles de Ratings.
 - Vérifier les données préparées avant import ou entraînement ; documenter les transformations et les écarts de volumes.
 
-Ces propositions restent à valider. Aucun nettoyage définitif n'est autorisé par ce rapport seul.
+Ces propositions sont désormais encadrées par le référentiel `DATAPREP_RULES.md` validé. Aucun nettoyage définitif n’est attesté par ce rapport seul.
 
 ## 9. Conclusion et traçabilité
 
-L'audit technique est terminé. Les résultats justifient le passage à la définition des règles DataPrep, sous réserve des limites ci-dessus. La présente synthèse repose sur les rapports générés, et non sur un recalcul indépendant exhaustif des sources.
+L'audit technique est terminé. Les résultats justifient la poursuite du DataPrep selon les règles validées, en commençant par la réparation structurelle après le diagnostic d’encodage. La présente synthèse repose sur les rapports générés, et non sur un recalcul indépendant exhaustif des sources.
 
 Archives de référence : `20261201_135110_869798.zip`, `20261201_173732_589444.zip`, `20261201_194852_935811.zip`. Pour les chiffres détaillés, consulter les rapports `inventory.csv`, `missing_values.csv`, `duplicates.csv`, `validity.csv`, `relationships.txt`, `descriptive_analysis.csv`, `feasibility.txt` et `execution_summary.md` de la dernière exécution.
+
+Archives complémentaires du 2 décembre : `20261202_200457_101116.zip` (Latin-1), `20261202_205746_386544.zip` (diagnostic d’encodage), `20261202_210702_178594.zip` (audit UTF-8 de référence). Les empreintes sont consignées dans `encoding_check.csv` ; elles n’ont pas été recalculées indépendamment sur les fichiers locaux de l’utilisateur.

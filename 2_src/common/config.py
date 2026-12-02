@@ -1,3 +1,4 @@
+
 from pathlib import Path
 
 # Racine du projet
@@ -24,7 +25,7 @@ FILES = [
 ]
 
 # Paramètres de lecture
-ENCODING = "latin-1"
+ENCODING = "utf-8"                  # on a aussi essayé ENCODING = "latin-1"
 
 SEPARATORS = {
     "Books.csv": ",",
@@ -32,3 +33,5 @@ SEPARATORS = {
     "Ratings.csv": ",",
     "BookCrossingThemes.csv": ";"
 }
+
+
