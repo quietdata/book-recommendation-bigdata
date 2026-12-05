@@ -2,7 +2,8 @@
 
 **Projet :** Book Recommendation  
 **Date :** 5 décembre 2026  
-**Statut :** choix technique validé pour le prototype, sous réserve de validation expérimentale.
+**Version :** 2  
+**Statut :** E5-base validé provisoirement pour le prototype ; validation sur catalogue réel et intégration Atlas à réaliser.
 
 ## 1. Contexte et problématique
 
@@ -171,6 +172,43 @@ Ces volumes théoriques n'incluent ni les métadonnées, ni les structures BSON,
 
 Les coûts de calcul et les performances réelles des quatre modèles n'ont pas fait l'objet d'un benchmark comparatif.
 
+### 5.2. Protocole comparatif complémentaire
+
+Après le choix initial d’E5-small fondé sur la documentation et la troncature, les quatre modèles ont été exécutés sur CPU dans Google Colab avec Sentence Transformers 5.7.0. Les six descriptions fictives de la section 4 ont été conservées. Les catégories servent aux jugements de pertinence, non à la vectorisation.
+
+Le jeu commun comprend neuf requêtes, trois par catégorie, avec une formulation directe, indirecte et en anglais pour chaque catégorie. Les descriptions sont en français.
+
+| ID | Catégorie | Type | Requête | Livres pertinents (ID) |
+|---|---|---|---|---|
+| 1 | Policier | Directe | Je recherche un roman policier. | 1, 2 |
+| 2 | Policier | Indirecte | Une histoire dans laquelle il faut découvrir qui a commis un crime. | 1, 2 |
+| 3 | Policier | Interlingue | I would like to read a detective story. | 1, 2 |
+| 4 | Science-fiction | Directe | Je recherche un livre sur une mission spatiale. | 3, 4 |
+| 5 | Science-fiction | Indirecte | Une histoire de découverte de mondes lointains. | 3, 4 |
+| 6 | Science-fiction | Interlingue | I am looking for a book about a space mission. | 3, 4 |
+| 7 | Jardinage | Directe | Je recherche un livre sur le jardinage. | 5, 6 |
+| 8 | Jardinage | Indirecte | Comment faire pousser ses propres végétaux ? | 5, 6 |
+| 9 | Jardinage | Interlingue | I would like to learn how to grow plants. | 5, 6 |
+
+Les embeddings sont normalisés L2. Les modèles E5 utilisent les préfixes `passage: ` et `query: ` ; MiniLM et BGE-M3 sont évalués sans ces préfixes. BGE-M3 est testé uniquement en représentation dense. Les livres sont classés par Cosine Similarity décroissante.
+
+Precision@2 = nombre de livres pertinents parmi les deux premiers / 2. Recall@2 = nombre de livres pertinents retrouvés parmi les deux premiers / nombre total de livres pertinents. Ici, les deux indicateurs coïncident car chaque requête possède exactement deux livres pertinents. Le Top-1 mesure la proportion de requêtes dont le premier résultat est pertinent.
+
+### 5.3. Résultats comparatifs
+
+| Modèle | Résultats pertinents sur 18 | Precision@2 moyenne | Recall@2 moyen | Top-1 pertinent |
+|---|---:|---:|---:|---:|
+| MiniLM | 18 | 100 % | 100 % | 100 % |
+| E5-small | 16 | 88,89 % | 88,89 % | 100 % |
+| E5-base | 18 | 100 % | 100 % | 100 % |
+| BGE-M3 | 17 | 94,44 % | 94,44 % | 100 % |
+
+E5-small classe un livre de jardinage en deuxième position pour la requête 4 et un roman policier pour la requête 5. BGE-M3 commet également cette seconde erreur. MiniLM et E5-base retrouvent les deux livres pertinents pour les neuf requêtes. Les trois requêtes en anglais réussissent pour les quatre modèles (Precision@2 et Recall@2 de 100 %).
+
+L’exploration préalable d’E5-small sur cinq formulations de science-fiction avait donné 90 % de Precision@2 et de Recall@2 moyens. Ce résultat ne constitue pas un benchmark commun et ne doit pas être confondu avec celui des neuf requêtes.
+
+Les jugements de pertinence reposent sur les catégories du catalogue fictif ; deux requêtes avaient déjà été utilisées lors de l’exploration. Ce protocole ne constitue donc pas un test indépendant ni une preuve de supériorité générale. Les scores absolus de Cosine Similarity ne sont pas directement comparables entre espaces vectoriels.
+
 ## 6. Analyse quantitative du risque de troncature
 
 ### 6.1. Objectif
@@ -210,48 +248,52 @@ Cette mesure reste approximative, car elle inclut également certains chiffres e
 
 ### 6.4. Protocole de tokenisation
 
-Les tokenizers de MiniLM et d'E5-small ont été chargés à l'aide de la bibliothèque Transformers.
+Les tokenizers de MiniLM, d’E5-small et d’E5-base ont été chargés à l'aide de la bibliothèque Transformers.
 
 La tokenisation a été réalisée :
 
 - Sans troncature.
 - Sans padding.
 - Avec les tokens spéciaux.
-- Avec le préfixe passage: pour E5-small.
+- Avec le préfixe passage: pour les deux modèles E5.
 - Par lots de 128 descriptions.
 
 Aucun embedding n'a été généré durant cette expérimentation.
 
 ### 6.5. Résultats sur les descriptions distinctes
 
-| Indicateur | MiniLM | E5-small |
-|---|---:|---:|
-| Limite maximale | 128 | 512 |
-| Longueur moyenne | 138,19 | 140,19 |
-| Longueur médiane | 93 | 95 |
-| Troisième quartile | 217,25 | 219,25 |
-| Longueur maximale | 554 | 556 |
-| Descriptions dépassant la limite | 2 131 | 6 |
-| Proportion concernée | 43,6680 % | 0,1230 % |
-| Total des tokens | 674 391 | 684 151 |
-| Tokens potentiellement perdus | 256 098 | 156 |
-| Proportion de tokens potentiellement perdus | 37,9747 % | 0,0228 % |
-| Dépassement maximal | 426 | 44 |
-| Dépassement moyen des textes concernés | 120,18 | 26 |
+| Indicateur | MiniLM | E5-small | E5-base |
+|---|---:|---:|---:|
+| Limite maximale | 128 | 512 | 512 |
+| Longueur moyenne | 138,19 | 140,19 | 140,19 |
+| Longueur médiane | 93 | 95 | 95 |
+| Troisième quartile | 217,25 | 219,25 | 219,25 |
+| Longueur maximale | 554 | 556 | 556 |
+| Descriptions dépassant la limite | 2 131 | 6 | 6 |
+| Proportion concernée | 43,6680 % | 0,1230 % | 0,1230 % |
+| Total des tokens | 674 391 | 684 151 | 684 151 |
+| Tokens potentiellement perdus | 256 098 | 156 | 156 |
+| Proportion de tokens potentiellement perdus | 37,9747 % | 0,0228 % | 0,0228 % |
+| Dépassement maximal | 426 | 44 | 44 |
+| Dépassement moyen des textes concernés | 120,18 | 26 | 26 |
 
-E5-small permet de traiter intégralement 99,877 % des descriptions distinctes étudiées.
+Les deux modèles E5 permettent de traiter intégralement 99,877 % des descriptions distinctes étudiées.
 
-Le nombre de descriptions concernées par la troncature diminue de 99,72 % par rapport à MiniLM, sans augmentation des dimensions des embeddings.
+Le nombre de descriptions concernées par la troncature diminue de 99,72 % par rapport à MiniLM, avec 384 dimensions pour E5-small et 768 pour E5-base.
+
 
 ### 6.6. Confirmation sur les lignes sources
 
-| Indicateur | MiniLM | E5-small |
-|---|---:|---:|
-| Lignes concernées | 31 568 | 96 |
-| Proportion concernée | 44,70 % | 0,1359 % |
-| Proportion de tokens potentiellement perdus | 39,1166 % | 0,0220 % |
+| Indicateur | MiniLM | E5-small | E5-base |
+|---|---:|---:|---:|
+| Lignes concernées | 31 568 | 96 | 96 |
+| Proportion concernée | 44,70 % | 0,1359 % | 0,1359 % |
+| Proportion de tokens potentiellement perdus | 39,1166 % | 0,0220 % | 0,0220 % |
+
+Les tokens potentiellement perdus sur les lignes sources sont au nombre de 3 860 271 pour MiniLM et de 2 203 pour chacun des deux modèles E5.
 
 Les résultats sur les lignes sources confirment la tendance observée sur les descriptions distinctes.
+
 
 ### 6.7. Analyse qualitative des exceptions
 
@@ -271,35 +313,35 @@ La capacité maximale de 512 tokens apparaît adaptée à la quasi-totalité des
 
 Le recours à un modèle de capacité supérieure n'est donc pas justifié par le seul critère de longueur des descriptions.
 
-Cette expérimentation constitue un argument quantitatif en faveur d'E5-small, indépendamment de ses performances de recommandation qui restent à évaluer.
+La mesure complémentaire d’E5-base confirme des longueurs identiques à E5-small pour les 4 880 descriptions distinctes (aucune différence, écart maximal nul). Les indicateurs de troncature sont identiques sur les deux périmètres. Les deux tokenizers sont de type XLMRobertaTokenizer, avec un vocabulaire de 250 002 entrées. L’identité des longueurs ne prouve pas l’identité des identifiants de tokens.
+
+Par rapport à MiniLM, E5-base réduit de 99,72 % le nombre de descriptions distinctes tronquées et de 99,94 % le nombre de tokens potentiellement perdus. Les six exceptions identifiées pour E5-small sont également les six exceptions d’E5-base en matière de longueur ; leur contenu tronqué n’a pas été inspecté séparément avec E5-base. La troncature de BGE-M3 n’a pas été mesurée.
 
 ## 7. Choix technique retenu
 
-Le modèle intfloat/multilingual-e5-small est retenu pour le prototype.
+Le choix initial d’E5-small, documenté dans la V1, est révisé à la suite des expérimentations complémentaires. Le modèle `intfloat/multilingual-e5-base` est retenu provisoirement pour le prototype.
 
-Ce choix repose sur les éléments suivants :
+| Critère | MiniLM | E5-small | E5-base | BGE-M3 |
+|---|---:|---:|---:|---:|
+| Precision@2 / Recall@2 | 100 % | 88,89 % | 100 % | 94,44 % |
+| Descriptions distinctes tronquées | 43,6680 % | 0,1230 % | 0,1230 % | Non mesuré |
+| Dimensions | 384 | 384 | 768 | 1 024 |
+| Stockage brut estimé (5 229 vecteurs) | 8,03 Mo | 8,03 Mo | 16,06 Mo | 21,42 Mo |
+| Exécution CPU sur catalogue fictif | Validée | Validée | Validée | Validée |
 
-- Une approche sémantique adaptée à la recherche en langage naturel.
-- Un entraînement orienté vers la recherche d'informations.
-- Une couverture multilingue.
-- Des embeddings de 384 dimensions.
-- Une capacité maximale de 512 tokens adaptée aux longueurs observées.
-- Une licence MIT.
-- Une intégration possible avec Sentence Transformers et MongoDB Atlas.
+E5-base associe la meilleure pertinence observée (à égalité avec MiniLM), une couverture textuelle presque intégrale, un entraînement orienté recherche d’informations, une capacité multilingue et une licence MIT. Ses 768 dimensions doublent le stockage brut par rapport à E5-small, mais restent inférieures aux 1 024 dimensions de BGE-M3. L’acceptabilité du coût réel reste à vérifier.
 
-MiniLM reste une référence expérimentale.
+MiniLM reste la référence comparative prioritaire sur les livres réels. E5-small reste une alternative plus compacte et BGE-M3 une piste pour des recherches plus complexes, notamment hybrides. Aucun cinquième modèle n’est évalué à ce stade.
 
-E5-base et BGE-M3 constituent des alternatives envisageables si les performances du modèle retenu se révèlent insuffisantes.
-
-Le choix d'E5-small constitue un compromis argumenté, et non la démonstration d'une supériorité absolue.
+Le choix constitue un compromis argumenté, non une démonstration de supériorité absolue. Il a été validé provisoirement après la mesure complémentaire de troncature.
 
 ## 8. Configuration technique
 
 | Paramètre | Valeur retenue |
 |---|---|
-| Modèle | intfloat/multilingual-e5-small |
+| Modèle | intfloat/multilingual-e5-base |
 | Type de représentation | Dense embeddings |
-| Dimensions | 384 |
+| Dimensions | 768 |
 | Longueur maximale | 512 tokens |
 | Normalisation L2 | Activée |
 | Préfixe des descriptions | passage: |
@@ -315,7 +357,11 @@ Ils ne sont pas intégrés aux descriptions sources.
 
 Les descriptions et les requêtes doivent être vectorisées avec le même modèle et une configuration compatible.
 
-Les embeddings produits par MiniLM ne seront donc pas réutilisés pour effectuer des recherches avec E5-small.
+Les embeddings des autres modèles ne seront pas réutilisés avec E5-base, même lorsque deux modèles partagent une dimension identique. Un changement de modèle impose de régénérer les vecteurs du catalogue et des requêtes et de vérifier ou recréer l’index selon sa configuration.
+
+L’index vectoriel Atlas devra être configuré avec `numDimensions: 768` et `similarity: "cosine"`. Cette configuration est prévue, mais l’index n’a pas encore été créé.
+
+Le notebook 04 a validé six vecteurs E5-base de forme (6, 768), de type float32, finis et de norme L2 unitaire, sur CPU. Les paramètres sont centralisés dans le notebook ; leur externalisation reste à réaliser.
 
 Le nom du modèle, sa révision et les paramètres de vectorisation devront être conservés pour assurer la traçabilité.
 
@@ -347,7 +393,7 @@ Le processus envisagé comprend les étapes suivantes :
 
 1. Nettoyage et consolidation des données dans PyCharm.
 2. Préparation des descriptions dans Google Colab.
-3. Génération des embeddings avec E5-small.
+3. Génération des embeddings avec E5-base.
 4. Stockage des documents et des vecteurs dans MongoDB Atlas.
 5. Création d'un index de recherche vectorielle.
 6. Vectorisation de la requête utilisateur.
@@ -361,18 +407,20 @@ Les étapes relatives à MongoDB Atlas et au SLM constituent la cible technique 
 ## 11. Limites de l'étude
 
 - L'expérimentation comparative initiale repose sur un catalogue fictif de six livres.
-- E5-small n'a pas encore été évalué sur la pertinence des recommandations du projet.
+- Les quatre modèles ont été comparés sur neuf requêtes fictives ; la pertinence sur les livres réels reste à mesurer.
+- Les jugements de pertinence sont fondés sur les catégories et le jeu de test n’est pas indépendant.
+- La troncature de BGE-M3 n’a pas été mesurée.
 - L'analyse de troncature porte sur les descriptions brutes.
 - Les descriptions distinctes ne correspondent pas nécessairement à des livres distincts.
 - La distribution linguistique réelle du catalogue reste à mesurer.
-- Les performances multilingues n'ont pas encore été évaluées sur les données du projet.
-- Les révisions exactes des tokenizers n'ont pas été figées.
+- Trois requêtes en anglais sur des descriptions fictives françaises ont été testées avec succès ; les performances multilingues sur le catalogue réel restent inconnues.
+- Les révisions exactes des modèles et des tokenizers n'ont pas été figées.
 - Les ressources de calcul et les temps de traitement n'ont pas été comparés expérimentalement.
 - La perte de tokens ne constitue pas une mesure directe de la perte d'information sémantique.
 
 ## 12. Perspectives d'amélioration
 
-- Évaluer E5-small sur un échantillon de livres réels.
+- Comparer E5-base et MiniLM sur un échantillon de 50 à 100 livres réels après DataPrep.
 - Construire plusieurs requêtes de test avec des jugements de pertinence.
 - Mesurer Precision@K et Recall@K.
 - Tester des requêtes et descriptions de langues différentes.
@@ -406,11 +454,11 @@ Les étapes relatives à MongoDB Atlas et au SLM constituent la cible technique 
 - Beijing Academy of Artificial Intelligence — BGE-M3.  
   https://huggingface.co/BAAI/bge-m3
 
-Date de consultation : 5 décembre 2026.
+Date de consultation indiquée dans la V1 : 5 décembre 2026. Références conservées sans nouvelle consultation pour cette mise à jour.
 
 ## 14. Traçabilité expérimentale
 
-Les expérimentations sont conservées dans le dossier 7_notebooks du dépôt GitHub.
+Les expérimentations sont destinées au dossier 7_notebooks du dépôt GitHub. Les références ci-dessous distinguent les versions déjà sauvegardées des mises à jour en cours.
 
 | Notebook | Objet | Commit de référence |
 |---|---|---|
@@ -418,16 +466,19 @@ Les expérimentations sont conservées dans le dossier 7_notebooks du dépôt Gi
 | 02_decouverte_embeddings.ipynb | Embeddings sémantiques et recommandation | ec8c941 |
 | 03_analyse_troncature.ipynb | Analyse quantitative et qualitative de la troncature | 1262b76 |
 
-Les trois notebooks ont fait l'objet d'une validation par redémarrage de l'environnement et exécution complète.
+| 03_analyse_troncature.ipynb (version enrichie) | Mesure complémentaire E5-base | À committer |
+| 04_mongodb_vector_search.ipynb | Comparaison des quatre modèles et configuration E5-base | À télécharger et committer |
+
+Les trois versions initiales des notebooks ont fait l’objet d’une validation par redémarrage de l’environnement et exécution complète. Les nouvelles cellules du notebook 03 ont été exécutées avec succès et les six contrôles de sauvegarde ont été confirmés. Le notebook 04 a été exécuté progressivement jusqu’à la validation de la configuration E5-base. Le redémarrage et l’exécution intégrale de ces nouvelles versions restent à réaliser. La connexion Atlas n’est pas encore établie.
+
+La V1 de cette étude est référencée par le commit `2ce980d`. La V2 sera sauvegardée avec les notebooks actualisés ; aucun identifiant de commit futur n’est anticipé.
 
 ## 15. Conclusion générale
 
-L'étude documentaire et les expérimentations réalisées conduisent à privilégier les embeddings sémantiques denses pour le moteur de recommandation de livres.
+L’étude documentaire et les expérimentations réalisées conduisent à privilégier les embeddings sémantiques denses pour le moteur de recommandation de livres.
 
-Le modèle multilingual-e5-small présente un compromis adapté aux besoins identifiés, notamment en matière de multilinguisme, de dimensions vectorielles et de longueur maximale des séquences.
+Le choix initial d’E5-small a été révisé après comparaison des quatre modèles. E5-base atteint 100 % de Precision@2 et de Recall@2 sur les neuf requêtes fictives, à égalité avec MiniLM, tout en permettant de traiter sans troncature 99,877 % des 4 880 descriptions distinctes du corpus brut.
 
-L'analyse des données réelles montre que sa capacité de 512 tokens permet de traiter intégralement 99,877 % des descriptions distinctes du corpus brut.
+E5-base est donc retenu provisoirement pour le prototype MongoDB Atlas, avec 768 dimensions, une limite de 512 tokens, une normalisation L2 et la Cosine Similarity.
 
-Le modèle est donc retenu pour la réalisation du prototype MongoDB Atlas.
-
-La pertinence effective des recommandations devra être confirmée par les prochaines expérimentations.
+La pertinence sur les livres réels, la reproductibilité complète des notebooks actualisés, les ressources de calcul et de stockage ainsi que l’intégration Atlas et RAG restent à valider.
