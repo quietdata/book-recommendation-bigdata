@@ -4,10 +4,10 @@ import pycountry
 import json
 
 print("1. Chargement des 4 fichiers CSV (détection automatique du séparateur)...")
-books = pd.read_csv('Books.csv', sep=None, engine='python', encoding='latin-1', on_bad_lines='skip')
-users = pd.read_csv('Users.csv', sep=None, engine='python', encoding='latin-1', on_bad_lines='skip')
-ratings = pd.read_csv('Ratings.csv', sep=None, engine='python', encoding='latin-1', on_bad_lines='skip')
-themes = pd.read_csv('BookCrossingThemes.csv', sep=None, engine='python', encoding='utf-8', on_bad_lines='skip')
+books = pd.read_csv('1_data/raw/Books.csv', sep=None, engine='python', encoding='latin-1', on_bad_lines='skip')
+users = pd.read_csv('1_data/raw/Users.csv', sep=None, engine='python', encoding='latin-1', on_bad_lines='skip')
+ratings = pd.read_csv('1_data/raw/Ratings.csv', sep=None, engine='python', encoding='latin-1', on_bad_lines='skip')
+themes = pd.read_csv('1_data/raw/BookCrossingThemes.csv', sep=None, engine='python', encoding='utf-8', on_bad_lines='skip')
 
 
 print("2. Nettoyage des clés (ISBN), textes (Mojibake) et années...")

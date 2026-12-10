@@ -1,0 +1,15 @@
+[
+  {
+    "$group": {
+      "_id": "$vectorization_strategy",
+      "books": {
+        "$sum": 1
+      }
+    }
+  },
+  {
+    "$sort": {
+      "books": -1
+    }
+  }
+]

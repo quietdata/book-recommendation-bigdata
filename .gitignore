@@ -69,3 +69,19 @@ Thumbs.db
 *.log
 tmp/
 temp/
+
+
+# ==============================
+# ARCHIVES ET SAUVEGARDES
+# ==============================
+
+*.zip
+
+
+# ==============================
+# PIPELINES D'AGREGATION MONGODB
+# ==============================
+
+!3_database/mongodb/01_vectorization_strategies.json
+!3_database/mongodb/02_top_10_themes.json
+!3_database/mongodb/03_top_10_crime_authors.json
